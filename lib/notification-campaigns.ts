@@ -7,7 +7,7 @@ import {
   sendExpoPush,
   type AudienceFilter,
 } from '@/lib/notifications';
-import { getPreferences, isCategoryAllowed, inQuietHours } from '@/lib/notification-preferences';
+import { getPreferences, isCategoryAllowed, inQuietHours, type NotificationPreferences } from '@/lib/notification-preferences';
 import { createInAppNotifications } from '@/lib/in-app-notifications';
 import { getNotificationControls } from '@/lib/notification-settings';
 
@@ -45,12 +45,12 @@ export async function sendCampaign(campaignId: string) {
   const isPromotional = category === 'promotions' || category === 'marketing';
 
   // Batch fetch preferences to avoid N+1 queries
-  const preferenceResults = await supabaseAdmin
+  const { data: preferenceData } = await supabaseAdmin
     .from('notification_preferences')
     .select('*')
     .in('user_id', userIds.length ? userIds : []);
-  const preferenceMap = new Map(
-    (preferenceResults ?? []).map((item: any) => [item.user_id, item])
+  const preferenceMap = new Map<string, NotificationPreferences>(
+    ((preferenceData ?? []) as NotificationPreferences[]).map((item) => [item.user_id, item]),
   );
 
   // Filter users by preferences using batched preference data

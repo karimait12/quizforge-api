@@ -47,3 +47,9 @@ yarn-error.*
 .env
 .env.*
 !.env.example
+.dev.vars
+
+# Cloudflare / OpenNext build output
+.wrangler/
+.open-next/
+cloudflare-env.d.ts
