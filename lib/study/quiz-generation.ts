@@ -32,8 +32,8 @@ import {
 export const QUIZ_BATCH_SIZE = 10;
 export const QUIZ_MAX_TOPUP_ROUNDS = 2;
 /** Overall generation budget; route maxDuration is 120s, leave DB-write margin. */
-const DEFAULT_DEADLINE_MS = 100_000;
-const PER_BATCH_MAX_DURATION_MS = 45_000;
+const DEFAULT_DEADLINE_MS = 110_000;
+const PER_BATCH_MAX_DURATION_MS = 60_000;
 const PER_PROVIDER_TIMEOUT_MS = 20_000;
 /** Chars of material per supported question, for feasibility estimation. */
 const CHARS_PER_QUESTION = 600;
@@ -358,9 +358,11 @@ export async function generateQuizQuestions(
   const rng = deps.rng ?? Math.random;
   const fullText = input.text;
 
+  // Honor the exact requested count. If the source cannot support that many
+  // grounded questions, the top-up rounds and final warning report the shortfall
+  // instead of silently reducing the target before generation starts.
   const requestedCount = clampRequestedQuestionCount(input.requestedCount);
-  const supported = estimateSupportedQuestionCount(fullText);
-  const targetCount = Math.min(requestedCount, supported);
+  const targetCount = requestedCount;
 
   const baseDifficulty = ['easy', 'medium', 'hard'].includes(String(input.difficulty ?? '').toLowerCase())
     ? String(input.difficulty).toLowerCase()

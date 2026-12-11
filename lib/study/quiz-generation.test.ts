@@ -300,8 +300,8 @@ test('generateQuizQuestions: exact counts for 5 / 10 / 30 (batching at 10)', asy
   }
 });
 
-test('very short material reduces the count with a supports-~N warning', async () => {
-  const shortText = SENTENCES[0] + ' ' + SENTENCES[1]; // ~230 chars → supports 1 (min 200 validated upstream)
+test('very short material still targets the selected count and reports any shortfall', async () => {
+  const shortText = SENTENCES[0] + ' ' + SENTENCES[1]; // ~230 chars (min 200 validated upstream)
   const askedCounts: number[] = [];
   const result = await generateQuizQuestions(
     { text: shortText, language: 'en', requestedCount: 30 },
@@ -312,10 +312,11 @@ test('very short material reduces the count with a supports-~N warning', async (
       },
     }
   );
-  assert.equal(result.targetCount, 1);
+  // The user's selection is never quietly reduced before generation.
+  assert.equal(result.targetCount, 30);
   assert.equal(result.returnedCount, 1);
-  assert.deepEqual(askedCounts, [1]);
-  assert.match(result.warning ?? '', /Material supports ~1 questions/);
+  assert.ok(askedCounts.length > 0 && askedCounts.every((count) => count === 10));
+  assert.match(result.warning ?? '', /Generated 1 of 30 questions/);
 });
 
 test('long multi-section document: batches receive disjoint, covering chunks', async () => {

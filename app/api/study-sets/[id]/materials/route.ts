@@ -251,8 +251,9 @@ export async function POST(req: NextRequest, { params }: Params) {
     delete config.appendItems;
     delete config.appendQuestions;
 
-    // Keep the existing product policy for the free tier: a quiz holds at most
-    // 5 questions. Other material types have no legacy cap.
+    // The selected question count is honored as-is (clamped only to the
+    // supported 3..50 range). Plan-based quota is enforced before generation
+    // by the gateway/usage layer; do not silently rewrite the user's choice.
     const { data: subscription } = await supabaseAdmin
       .from('subscriptions')
       .select('plan')
@@ -261,10 +262,8 @@ export async function POST(req: NextRequest, { params }: Params) {
     const isPremium = subscription?.plan === 'premium';
     const requestedQuestionCount =
       method === 'quiz' ? clampRequestedQuestionCount(config.questionCount) : null;
-    let quizCountCapped = false;
-    if (method === 'quiz' && !isPremium) {
-      quizCountCapped = (requestedQuestionCount ?? 0) > 5;
-      config.questionCount = Math.min(requestedQuestionCount ?? 5, 5);
+    if (method === 'quiz') {
+      config.questionCount = requestedQuestionCount ?? 10;
     }
 
     let content: Record<string, unknown>;
@@ -381,7 +380,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       method === 'quiz' && Array.isArray(content.questions) ? content.questions : [];
 
     if (method === 'quiz' && appendItems) {
-      const maxTotalQuestions = isPremium ? 50 : 5;
+      const maxTotalQuestions = 50;
       if (previousQuestionCount + newlyGeneratedQuestions.length > maxTotalQuestions) {
         await refundGenerationCredit(creditChargeId);
         return failWith(
@@ -566,17 +565,11 @@ export async function POST(req: NextRequest, { params }: Params) {
     void scheduleAutomation('generation_ready', userId);
 
     // Additive response fields: clients may show `warning` as a non-blocking
-    // notice when fewer questions were returned than requested (short
-    // material, free-plan cap, or a partial generation).
+    // notice when fewer questions were returned than requested (short material
+    // or a partial generation).
     const returnedQuestionCount =
       method === 'quiz' ? newlyGeneratedQuestions.length : null;
-    const finalWarning =
-      [
-        generationWarning,
-        quizCountCapped ? 'Free plan includes up to 5 questions per quiz.' : null,
-      ]
-        .filter(Boolean)
-        .join(' ') || null;
+    const finalWarning = [generationWarning].filter(Boolean).join(' ') || null;
 
     console.info('[materials] generated', {
       quizId: id,
