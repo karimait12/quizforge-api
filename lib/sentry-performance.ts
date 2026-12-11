@@ -15,16 +15,15 @@ export function withSentryPerformanceSpan(
   operation: string,
   startTimestamp: number,
 ): Sentry.Span {
-  const span = Sentry.startSpan({ op: 'db.operation', name: operation });
+  const span = Sentry.startInactiveSpan({ op: 'db.operation', name: operation });
 
-  // Track duration when the span is finished
-  const originalFinish = span.finish.bind(span);
-  span.finish = () => {
-    const duration = Date.now() - startTimestamp;
-    span.setAttribute('duration_ms', duration);
+  // Attach duration/operation attributes when the span is ended.
+  const originalEnd = span.end.bind(span);
+  span.end = ((endTimestamp?: Parameters<typeof originalEnd>[0]) => {
+    span.setAttribute('duration_ms', Date.now() - startTimestamp);
     span.setAttribute('operation', operation);
-    return originalFinish();
-  };
+    return originalEnd(endTimestamp);
+  }) as typeof span.end;
 
   return span;
 }

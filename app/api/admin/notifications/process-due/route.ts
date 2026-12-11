@@ -3,7 +3,9 @@ import { timingSafeEqual } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { sendCampaign, rescheduleRecurring } from '@/lib/notification-campaigns';
 import { getNotificationControls } from '@/lib/notification-settings';
-import { runAutomation } from '@/lib/automations';
+import { runAutomation, AUTOMATION_CATEGORIES } from '@/lib/automations';
+import { normalizeTimezone, isQuietHoursAt } from '@/lib/automations/timezone';
+import { isCategoryAllowed } from '@/lib/notification-preferences';
 import { withSentryPerformanceSpan, withDbTiming } from '@/lib/sentry-performance';
 
 function isAuthorized(req: NextRequest) {
@@ -44,7 +46,7 @@ export async function POST(req: NextRequest) {
       .range(offset, offset + PAGE_SIZE - 1);
 
     if (error) {
-      span?.setStatus({ code: 'ERROR', message: error.message });
+      span?.setStatus({ code: 2, message: error.message });
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -65,7 +67,7 @@ export async function POST(req: NextRequest) {
         campaignSpan?.setStatus({ code: 1 }); 
       } catch (error: any) {
         results.push({ id: campaign.id, status: 'failed', error: error?.message ?? 'Unknown error' });
-        campaignSpan?.setStatus({ code: 'ERROR', message: error.message });
+        campaignSpan?.setStatus({ code: 2, message: error?.message ?? 'Unknown error' });
       }
     }
     allResults = allResults.concat(results);
@@ -197,7 +199,9 @@ async function processAutomations(startedAt: number): Promise<AutomationSummary>
   }
 
   // Collect all unique user IDs for batch loading
-  const allUserIds = Array.from(new Set([].concat(...Array.from(candidateSets.values()))));
+  const allUserIds = Array.from(
+    new Set(Array.from(candidateSets.values()).flatMap((set) => Array.from(set))),
+  );
 
   // Batch load profiles for all candidate users
   const { data: profiles, error: profilesError } = await supabaseAdmin

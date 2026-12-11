@@ -297,5 +297,3 @@ and requires `GEMINI_API_KEY`; scanned-PDF OCR uses OpenAI and requires
 | `MismatchSenderId` | FCM credentials and `google-services.json` belong to different projects |
 | Scheduled campaign never sends | No cron calling `process-due`, or campaign status is `draft` |
 | Android notification never displays | `channelId: default` channel missing; rebuild after adding the config plugin |
-#   q u i z f o r g e - a p i  
- 
