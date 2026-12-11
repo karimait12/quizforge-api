@@ -3,6 +3,7 @@ import test from 'node:test';
 import { classifyMaterialGenerationError, MAX_SOURCE_TEXT_LENGTH } from './material-errors';
 import { INSUFFICIENT_SOURCE_TEXT_MESSAGE } from './source-validation';
 import { QUIZ_GENERATION_FAILURE_MESSAGE } from '../quiz/schema';
+import { QuizGenerationError } from './quiz-generation';
 
 test('timeouts map to 504 ai_timeout and stay retryable', () => {
   for (const message of [
@@ -31,6 +32,15 @@ test('AI validation/grounding failures map to 422 and remain retryable', () => {
     assert.equal(failure.status, 422, message);
     assert.equal(failure.retryable, true, message);
   }
+});
+
+test('coded quiz generation failures are retryable 422, not 502', () => {
+  const failure = classifyMaterialGenerationError(
+    new QuizGenerationError('AI_INVALID_OUTPUT', QUIZ_GENERATION_FAILURE_MESSAGE)
+  );
+  assert.equal(failure.code, 'ai_validation_failed');
+  assert.equal(failure.status, 422);
+  assert.equal(failure.retryable, true);
 });
 
 test('short source text is a non-retryable 422', () => {

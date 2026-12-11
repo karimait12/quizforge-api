@@ -36,10 +36,17 @@ export class CloudflareProvider {
   private async callModel(prompt: string, options?: AIProviderRequestOptions): Promise<AIProviderResponse> {
     const res = await this.client.chat.completions.create({
       model: this.model,
-      messages: [{ role: 'user', content: prompt }],
+      messages: [
+        {
+          role: 'user',
+          // Workers AI models only loosely honor response_format and have been
+          // returning empty/garbled `questions` values. The strict instruction
+          // is what actually gets respected; keep it last so it wins.
+          content: `${prompt}\n\nReturn ONLY a single valid JSON object, no markdown and no commentary. Every array field (including "questions") MUST be an array, never a string or empty object. Never return an empty array when items were requested.`,
+        },
+      ],
       temperature: options?.temperature ?? 0.4,
       ...(options?.maxOutputTokens === undefined ? {} : { max_tokens: options.maxOutputTokens }),
-      response_format: { type: 'json_object' },
     }, { signal: options?.signal });
 
     const content = res.choices[0]?.message?.content ?? '';

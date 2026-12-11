@@ -298,7 +298,14 @@ async function defaultGenerateBatch(args: QuizBatchArgs): Promise<QuizBatchResul
     prompt: args.prompt,
     maxDurationMs: PER_BATCH_MAX_DURATION_MS,
     providerTimeoutMs: PER_PROVIDER_TIMEOUT_MS,
-    maxOutputTokens: Math.min(8192, Math.max(2048, args.count * 600)),
+    // Gemini 3.x spends part of this budget on "thinking" tokens, so the old
+    // count * 600 / 8192 cap regularly truncated a 10-question batch mid-JSON.
+    // Budget generously per item; the provider/route timeouts still bound cost.
+    maxOutputTokens: Math.min(16384, Math.max(4096, args.count * 1200)),
+    requestedCount: args.count,
+    strictRetryPrompt: `${args.prompt}\n\nYou MUST return exactly ${args.count} questions in a non-empty "questions" array. Never return an empty array. Return complete valid JSON only.`,
+    validationFailureMessage:
+      "The AI couldn't generate usable questions from this material. Please try again or add more content.",
     responseSchema: buildQuizModelResponseSchema(args.count),
     parse(response: string) {
       return modelQuizOutputSchema.parse(parseAiJson(response));

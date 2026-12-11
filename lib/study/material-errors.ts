@@ -57,7 +57,9 @@ export function classifyMaterialGenerationError(error: unknown): MaterialFailure
     if (error.code === 'INSUFFICIENT_MATERIAL') {
       return { code: 'insufficient_content', message, status: 422, retryable: false };
     }
-    return { code: 'ai_validation_failed', message, status: 502, retryable: true };
+    // Invalid model output is a validation failure (same as the non-coded
+    // path below), not an upstream/gateway failure. Keep it retryable.
+    return { code: 'ai_validation_failed', message, status: 422, retryable: true };
   }
 
   if (message.includes(INSUFFICIENT_SOURCE_TEXT_MESSAGE) || /could not read enough text/i.test(message)) {
