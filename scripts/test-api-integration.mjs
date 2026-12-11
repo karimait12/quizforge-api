@@ -5,13 +5,13 @@
  * CORS/auth audit. Never prints tokens or other secrets.
  *
  * Usage (PowerShell):
- *   $env:BACKEND_URL = "https://quizforge-api-tawny.vercel.app"
+ *   $env:BACKEND_URL = "https://backend-zeta-plum-71.vercel.app"
  *   $env:ORIGIN = "http://localhost:8081"
  *   # Optional: a valid Supabase access token from the signed-in app
  *   $env:SUPABASE_ACCESS_TOKEN = "<access-token>"
  *   node scripts/test-api-integration.mjs
  */
-const baseUrl = (process.env.BACKEND_URL ?? 'https://quizforge-api-tawny.vercel.app').replace(/\/+$/, '');
+const baseUrl = (process.env.BACKEND_URL ?? 'https://backend-zeta-plum-71.vercel.app').replace(/\/+$/, '');
 const origin = process.env.ORIGIN ?? 'http://localhost:8081';
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 const bypass = process.env.MAINTENANCE_BYPASS_SECRET;

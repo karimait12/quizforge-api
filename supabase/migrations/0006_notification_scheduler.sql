@@ -19,7 +19,7 @@ begin
 
   if not exists (select 1 from vault.secrets where name = 'quizforge_backend_url') then
     perform vault.create_secret(
-      'https://quizforge-api-tawny.vercel.app',
+      'https://backend-zeta-plum-71.vercel.app',
       'quizforge_backend_url',
       'QuizForge backend base URL used by the notification scheduler'
     );
