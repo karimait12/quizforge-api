@@ -29,7 +29,7 @@ Set `ALLOWED_ORIGINS` to a comma-separated list of exact browser origins, with n
 trailing slashes, for example:
 
 ```text
-ALLOWED_ORIGINS=http://localhost:8081,https://quizforge-api-git-master-karimait1s-projects.vercel.app,http://localhost:19006,https://your-web-domain.example
+ALLOWED_ORIGINS=http://localhost:8081,https://quizforge-api-tawny.vercel.app,http://localhost:19006,https://your-web-domain.example
 ```
 
 Configure the same variable in the Vercel backend project for Preview and
@@ -62,7 +62,7 @@ Run the CORS smoke test from `backend/` after setting `BACKEND_URL`,
 `ALLOWED_ORIGINS`, and `SUPABASE_ACCESS_TOKEN` (a valid Supabase access token):
 
 ```powershell
-$env:BACKEND_URL = "https://quizforge-api-git-master-karimait1s-projects.vercel.app"
+$env:BACKEND_URL = "https://quizforge-api-tawny.vercel.app"
 $env:ALLOWED_ORIGINS = "http://localhost:8081,http://localhost:19006"
 $env:SUPABASE_ACCESS_TOKEN = "<valid-access-token>"
 node scripts/test-cors.mjs
@@ -291,7 +291,7 @@ and requires `GEMINI_API_KEY`; scanned-PDF OCR uses OpenAI and requires
 
 | Symptom | Cause / fix |
 | --- | --- |
-| No token in `push_tokens` | Expo Go, missing permission, or `EXPO_PUBLIC_API_BASE_URL=https://quizforge-api-git-master-karimait1s-projects.vercel.app` on a physical device |
+| No token in `push_tokens` | Expo Go, missing permission, or `EXPO_PUBLIC_API_BASE_URL=https://quizforge-api-tawny.vercel.app` on a physical device |
 | Ticket error `DeviceNotRegistered` | App uninstalled / notifications disabled; token is removed automatically |
 | `InvalidCredentials` | Missing/expired FCM V1 key or APNs key in the Expo dashboard |
 | `MismatchSenderId` | FCM credentials and `google-services.json` belong to different projects |

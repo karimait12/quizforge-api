@@ -8,6 +8,7 @@ import {
   type AppConfigRow,
 } from '@/lib/app-status';
 import { hasBypassHeader, hasMaintenanceBypass } from '@/lib/maintenance-auth';
+import { apiCorsHeaders, isApiPreflight, withApiCors } from '@/lib/api-cors';
 
 const COOKIE_NAME = 'quizforge_admin_session';
 const PUBLIC_ADMIN_PATHS = new Set(['/admin/login', '/api/admin/login']);
@@ -21,14 +22,6 @@ const SECRET_ADMIN_API_PATHS = new Set(['/api/admin/maintenance']);
 // These two must stay reachable while maintenance is on (the app uses
 // app-status to discover that maintenance has ended).
 const MAINTENANCE_EXEMPT_PATHS = new Set(['/api/app-status', '/api/health']);
-const API_CORS_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
-const API_CORS_HEADERS = 'Authorization, Content-Type, x-maintenance-bypass';
-const DEVELOPMENT_ALLOWED_ORIGINS = [
-  'http://localhost:8081',
-  'https://quizforge-api-git-master-karimait1s-projects.vercel.app',
-  'http://localhost:19006',
-];
-
 function secret() {
   const value = process.env.ADMIN_SESSION_SECRET;
   if (!value || value.length < 32) {
@@ -46,47 +39,6 @@ async function hasValidSession(req: NextRequest) {
   } catch {
     return false;
   }
-}
-
-/** API CORS allows configured origins and a fixed localhost-only development list. */
-function apiCorsHeaders(req: NextRequest): Headers {
-  const headers = new Headers();
-  const origin = req.headers.get('origin');
-  const configuredOrigins = (process.env.ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
-  const allowedOrigins = new Set([
-    ...(process.env.NODE_ENV === 'development' ? DEVELOPMENT_ALLOWED_ORIGINS : []),
-    ...configuredOrigins,
-  ]);
-
-  if (origin && allowedOrigins.has(origin)) {
-    headers.set('Access-Control-Allow-Origin', origin);
-    headers.set('Access-Control-Allow-Credentials', 'true');
-  }
-
-  headers.set('Vary', 'Origin');
-  headers.set('Access-Control-Allow-Methods', API_CORS_METHODS);
-  headers.set('Access-Control-Allow-Headers', API_CORS_HEADERS);
-  headers.set('Access-Control-Max-Age', '86400');
-  return headers;
-}
-
-function withApiCors(req: NextRequest, response: NextResponse): NextResponse {
-  for (const [key, value] of apiCorsHeaders(req)) {
-    if (key.toLowerCase() === 'vary') {
-      const existing = response.headers.get('Vary');
-      const values: string[] = (existing ? existing.split(',') : [])
-        .map((item: string) => item.trim())
-        .filter(Boolean);
-      if (!values.some((item) => item.toLowerCase() === 'origin')) values.push('Origin');
-      response.headers.set('Vary', values.join(', '));
-    } else {
-      response.headers.set(key, value);
-    }
-  }
-  return response;
 }
 
 /** 503 for every API route while maintenance is on, unless the caller bypasses. */
@@ -116,6 +68,13 @@ async function maintenanceGuard(req: NextRequest): Promise<NextResponse | null> 
 
 export async function middleware(req: NextRequest) {
   const startedAt = Date.now();
+
+  // Absolute guarantee: an API preflight is never redirected or challenged.
+  // Keep this ahead of all other logic, including admin login redirects.
+  if (isApiPreflight(req)) {
+    return new NextResponse(null, { status: 204, headers: apiCorsHeaders(req) });
+  }
+
   const response = await handleRequest(req);
   if (req.nextUrl.pathname.startsWith('/api/')) {
     response.headers.set('X-Response-Ms', String(Date.now() - startedAt));
@@ -127,8 +86,7 @@ async function handleRequest(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApiPath = pathname.startsWith('/api/');
 
-  // Answer preflight requests before any auth handling so browser clients can
-  // reach the API from Expo web / localhost:8081.
+  // Defense in depth: preflight is normally short-circuited in middleware().
   if (isApiPath && req.method === 'OPTIONS') {
     return new NextResponse(null, { status: 204, headers: apiCorsHeaders(req) });
   }

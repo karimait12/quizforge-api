@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-const backendUrl = process.env.BACKEND_URL ?? 'https://quizforge-api-git-master-karimait1s-projects.vercel.app';
+const backendUrl = process.env.BACKEND_URL ?? 'https://quizforge-api-tawny.vercel.app';
 const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
   .split(',')
   .map((origin) => origin.trim())
@@ -33,9 +33,15 @@ assert.equal(
   allowedPreflight.headers.get('access-control-allow-methods'),
   'GET, POST, PUT, PATCH, DELETE, OPTIONS'
 );
-assert.equal(
-  allowedPreflight.headers.get('access-control-allow-headers'),
-  'Authorization, Content-Type'
+assert.match(
+  allowedPreflight.headers.get('access-control-allow-headers') ?? '',
+  /Authorization/i,
+  'Preflight must allow the Authorization header.'
+);
+assert.match(
+  allowedPreflight.headers.get('access-control-allow-headers') ?? '',
+  /Content-Type/i,
+  'Preflight must allow the Content-Type header.'
 );
 assert.equal(allowedPreflight.headers.get('access-control-max-age'), '86400');
 
