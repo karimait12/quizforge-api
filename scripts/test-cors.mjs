@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-const backendUrl = process.env.BACKEND_URL ?? 'https://backend-gilt-pi-88.vercel.app';
+const backendUrl = process.env.BACKEND_URL ?? 'https://quizforge-api-git-master-karimait1s-projects.vercel.app';
 const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
   .split(',')
   .map((origin) => origin.trim())

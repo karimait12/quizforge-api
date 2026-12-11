@@ -25,7 +25,7 @@ const API_CORS_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 const API_CORS_HEADERS = 'Authorization, Content-Type, x-maintenance-bypass';
 const DEVELOPMENT_ALLOWED_ORIGINS = [
   'http://localhost:8081',
-  'https://backend-gilt-pi-88.vercel.app',
+  'https://quizforge-api-git-master-karimait1s-projects.vercel.app',
   'http://localhost:19006',
 ];
 

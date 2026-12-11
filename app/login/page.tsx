@@ -22,7 +22,16 @@ export default function AdminLoginPage() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(data?.error ?? 'Login failed');
+        // Maintenance responses return { error: { code, message, eta } }, so
+        // normalize to a string before rendering it as a React child.
+        const raw = data?.error;
+        const message =
+          typeof raw === 'string'
+            ? raw
+            : typeof raw?.message === 'string'
+              ? raw.message
+              : 'Login failed';
+        setError(message);
         return;
       }
       router.push('/admin');

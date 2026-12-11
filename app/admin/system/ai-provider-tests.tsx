@@ -30,10 +30,17 @@ export function AIProviderTests({ canTest }: { canTest: boolean }) {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
+        const raw = body?.error;
+        const detail =
+          typeof raw === 'string'
+            ? raw
+            : typeof raw?.message === 'string'
+              ? raw.message
+              : 'Could not test AI providers.';
         throw new Error(
           response.status === 403
             ? 'Your account does not have permission to test AI providers.'
-            : body?.error ?? 'Could not test AI providers.',
+            : detail,
         );
       }
       setReport(body as ProviderTestResponse);
