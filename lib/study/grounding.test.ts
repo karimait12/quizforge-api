@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSourceReferenceSupported, sampleSourceText, supportedItems } from './grounding.ts';
+import { isSourceReferenceSupported, resolveSourceReference, sampleSourceText, supportedItems } from './grounding.ts';
 
 test('source references must be exact quotes from the active source', () => {
   const activeSource = 'Mitochondria convert energy from nutrients into ATP during cellular respiration.';
@@ -48,6 +48,22 @@ test('excerpt labels and ellipses are tolerated when every quoted passage is gro
 
   // Short truncation-only references are still rejected.
   assert.equal(isSourceReferenceSupported(source, '[1]... tolerance, gen'), false);
+});
+
+test('lightly paraphrased quotes resolve to a verbatim source sentence', () => {
+  const source =
+    'Mitochondria convert nutrients into ATP during cellular respiration in every cell. ' +
+    'Chloroplasts convert sunlight into glucose during photosynthesis in plants.';
+
+  assert.equal(
+    resolveSourceReference(source, 'Mitochondria transform nutrients to ATP in cellular respiration'),
+    'Mitochondria convert nutrients into ATP during cellular respiration in every cell.'
+  );
+  assert.equal(
+    resolveSourceReference(source, 'Mitochondria convert energy from nutrients into ATP'),
+    'Mitochondria convert nutrients into ATP during cellular respiration in every cell.'
+  );
+  assert.equal(resolveSourceReference(source, 'The moon is made of cheese'), null);
 });
 
 test('large-source sampling includes distributed excerpts within the prompt budget', () => {

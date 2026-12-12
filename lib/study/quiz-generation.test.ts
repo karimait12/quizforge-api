@@ -260,7 +260,7 @@ test('buildQuizPrompt fills count, mix, types, existing stems and wraps material
   assert.match(prompt, /multiple_choice, true_false, fill_blank/);
   assert.match(prompt, /Previous stem about ATP\?/);
   assert.match(prompt, /<material>\nMATERIAL-BODY\n<\/material>/);
-  assert.match(prompt, /Generate 10 questions now\./);
+  assert.match(prompt, /generate exactly 10 numbered questions/);
   assert.match(prompt, /Arabic \(ar\)/);
   assert.match(prompt, /"correct_index": 0/);
   assert.match(prompt, /"source_quote": "string"/);

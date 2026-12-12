@@ -21,7 +21,7 @@ import {
   type ModelQuizOutput,
   type ReviewOutput,
 } from '@/lib/quiz/schema';
-import { isSourceReferenceSupported, sampleSourceText } from './grounding';
+import { resolveSourceReference, sampleSourceText } from './grounding';
 import {
   buildQuizPrompt,
   buildQuizReviewPrompt,
@@ -30,7 +30,7 @@ import {
 } from './quiz-prompt';
 
 export const QUIZ_BATCH_SIZE = 10;
-export const QUIZ_MAX_TOPUP_ROUNDS = 2;
+export const QUIZ_MAX_TOPUP_ROUNDS = 6;
 /** Overall generation budget; route maxDuration is 120s, leave DB-write margin. */
 const DEFAULT_DEADLINE_MS = 110_000;
 const PER_BATCH_MAX_DURATION_MS = 60_000;
@@ -204,7 +204,11 @@ export function transformModelQuestion(
   const item = parsed.data;
 
   if (item.correct_index < 0 || item.correct_index >= item.options.length) return null;
-  if (!isSourceReferenceSupported(fullText, item.source_quote)) return null;
+  // Accept a lightly paraphrased quote by resolving it to a verbatim source
+  // sentence; otherwise drop the item. This keeps grounded questions instead
+  // of silently shrinking the requested count.
+  const sourceReference = resolveSourceReference(fullText, item.source_quote);
+  if (!sourceReference) return null;
 
   const uniqueOptions = new Set(item.options.map((option) => option.trim().toLocaleLowerCase()));
   if (uniqueOptions.size !== item.options.length) return null;
@@ -238,7 +242,7 @@ export function transformModelQuestion(
       correctAnswer,
       explanation: item.explanation,
       difficulty: item.difficulty,
-      sourceReference: item.source_quote,
+      sourceReference,
     };
   } else if (item.type === 'true_false') {
     const normalized = item.options.map((option) => option.trim().toLocaleLowerCase());
@@ -252,7 +256,7 @@ export function transformModelQuestion(
       correctAnswer: normalized[item.correct_index] === 'true' ? 'True' : 'False',
       explanation: item.explanation,
       difficulty: item.difficulty,
-      sourceReference: item.source_quote,
+      sourceReference,
     };
   } else {
     // fill_blank → short_answer; the single option carries the answer.
@@ -264,7 +268,7 @@ export function transformModelQuestion(
       correctAnswer: item.options[item.correct_index],
       explanation: item.explanation,
       difficulty: item.difficulty,
-      sourceReference: item.source_quote,
+      sourceReference,
     };
   }
 

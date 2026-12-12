@@ -64,6 +64,11 @@ export function buildQuizPrompt(input: QuizPromptInput): string {
     ? existing.map((stem) => `- ${stem}`).join('\n')
     : '(none yet)';
 
+  const typePlan =
+    types.length > 1
+      ? 'Use mostly multiple-choice. If these types are allowed, include exactly 2 true/false and exactly 2 short-answer questions; the rest are multiple-choice.'
+      : `Every question must be ${types[0]}.`;
+
   const coverage =
     input.chunkCount && input.chunkCount > 1 && typeof input.chunkIndex === 'number'
       ? `This batch covers part ${input.chunkIndex + 1} of ${input.chunkCount} of the material; stay within the supplied excerpt, earlier parts are covered by other batches.`
@@ -73,9 +78,10 @@ export function buildQuizPrompt(input: QuizPromptInput): string {
     'You are an expert assessment designer and educator. You create high-quality quiz questions strictly from the provided study material.',
     '',
     'RULES',
-    '1. Use ONLY the information in <material>. Never use outside knowledge, never invent facts, names, numbers or dates. If the material does not support a question, do not write it.',
-    `2. Write all questions, options and explanations in ${outputLanguage} (${input.outputLanguage}), regardless of the material\'s language. Keep technical terms and code in their original form.`,
-    `3. Generate exactly ${input.count} questions. ${coverage} Do not repeat or paraphrase the same idea twice. Avoid these already-used questions:\n${existingBlock}`,
+    '1. You are an expert teacher and exam designer. Use ONLY the information in <material> (the attached lesson). Never use outside knowledge and never invent facts, names, numbers or dates.',
+    '2. Cover all the important parts of the lesson, not just the first pages/sections. Spread the questions across the whole material.',
+    `3. Write all questions, options and explanations in ${outputLanguage} (${input.outputLanguage}), regardless of the material\'s language. Keep technical terms and code in their original form.`,
+    `4. Generate exactly ${input.count} questions. ${coverage} Do not repeat or paraphrase the same idea twice. Avoid these already-used questions:\n${existingBlock}`,
     '',
     'QUESTION STYLE: "OPEN-MINDED BUT GROUNDED"',
     'Goal: questions that make the learner THINK, not just recognize a sentence, while staying strictly inside the topic and facts of <material>.',
@@ -91,14 +97,17 @@ export function buildQuizPrompt(input: QuizPromptInput): string {
     '4. Avoid generic definition questions like "What is one of the main functions of X?" unless the material contains a specific, non-obvious point to test.',
     '5. Distractor quality (critical): all 4 options must be plausible to someone who studied only half of the material. Build distractors from: partially true statements, correct facts applied to the wrong situation, common misconceptions on this topic, or true statements from the material that do not answer THIS question. Forbidden: absurd or off-topic options, jokes, absolute words used only in wrong options, one option much longer than the others, "all/none of the above".',
     '6. Self-check before output: for each question, ask "could someone answer this by simple elimination or common sense without understanding the material?" If yes, rewrite it.',
-    '7. Each explanation must say why the correct answer is right AND briefly why the most tempting distractor is wrong.',
-    '8. Keep questions concise (max ~30 words), clear, one idea per question.',
+    '7. Test understanding, not just memorization: include "why" and "how" questions plus short application examples from the material.',
+    '8. Wrong options must be plausible (partially true, common misconception, or correct fact in the wrong situation) — never obviously silly.',
+    '9. Never reveal the answer inside the question or its wording (no "the correct answer is…", no grammatical or length giveaway). Never repeat the same idea in two questions.',
+    '10. In the Answer Key, each explanation must be 1-2 sentences saying why the answer is right and why the most tempting distractor is wrong, and must mention the page, heading or section of the material it comes from. The app renders questions first and the Answer Key afterwards, so do not put answers in the question text.',
+    '11. Keep questions concise (max ~30 words), clear, one idea per question.',
     `Difficulty mix for this batch: ${formatDifficultyMix(input.difficultyMix)}. Default: 20% easy, 50% medium (apply/analyze), 30% hard (evaluate/multi-step reasoning).`,
     '',
-    `4. Question types allowed: ${types.join(', ')}. Multiple choice: exactly 4 options, exactly one clearly correct answer, randomize the position of the correct answer.${typeInstructions ? ` ${typeInstructions}` : ''}`,
-    '5. Each question must be self-contained: no references like "according to the text" or "in the passage" and no dependence on other questions.',
-    '6. Each question includes a short explanation grounded in the material, plus a short "source_quote" (max 20 words, copied verbatim from the material) as evidence.',
-    '7. If the material is too short or unsuitable, return fewer questions rather than low-quality ones, and set "warning".',
+    `12. Question types allowed: ${types.join(', ')}. ${typePlan} Multiple choice: exactly 4 options, exactly one clearly correct answer, randomize the position of the correct answer.${typeInstructions ? ` ${typeInstructions}` : ''}`,
+    '13. Each question must be self-contained: no references like "according to the text" or "in the passage" and no dependence on other questions.',
+    '14. Each question includes a short explanation grounded in the material, plus a short "source_quote" (max 20 words, copied verbatim from the material) as evidence.',
+    '15. Return EXACTLY the requested number of questions. Even if the material looks short, find enough distinct grounded points; do not return fewer and do not set a warning for length.',
     input.subject ? `Subject: ${input.subject}` : '',
     input.title ? `Source title: ${input.title}` : '',
     input.customInstructions?.trim()
@@ -126,7 +135,7 @@ export function buildQuizPrompt(input: QuizPromptInput): string {
     .filter((line) => line !== '')
     .join('\n');
 
-  const user = `<material>\n${input.materialText}\n</material>\nGenerate ${input.count} questions now.`;
+  const user = `<material>\n${input.materialText}\n</material>\nStart now: generate exactly ${input.count} numbered questions with no answers shown inside them.`;
 
   return `${system}\n\nUSER:\n${user}`;
 }
